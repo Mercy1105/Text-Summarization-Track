@@ -1,2 +1,5 @@
+# TEXT SUMMARIZATION TRACK
 An AI-powered text summarization system designed to convert lengthy content into concise and meaningful summaries using NLP techniques. The application offers adjustable summary lengths (short, medium, long), supports file uploads, and provides a clean, user-friendly interface. It generates fast and accurate results, with features like copy, download, and history tracking. This tool enhances readability, saves time, and is useful for students, researchers, and professionals handling large amounts of text.
-
+<img width="1902" height="960" alt="Screenshot 2026-04-26 215344" src="https://github.com/user-attachments/assets/42285a29-039c-4ced-a3d6-aa2c6a0078ff" />
+<img width="1887" height="904" alt="Screenshot 2026-04-26 215439" src="https://github.com/user-attachments/assets/637c7068-fa28-42f9-8253-dbfa30eb4bda" />
+<img width="1911" height="976" alt="Screenshot 2026-04-26 215514" src="https://github.com/user-attachments/assets/d279d194-1749-4d2b-9009-6212f9702a53" />
