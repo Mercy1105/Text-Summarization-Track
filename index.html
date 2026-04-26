@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Summary Track | AI NLP Summarizer</title>
+    <meta name="description" content="An advanced NLP-powered text summarization and tracking application.">
+    <!-- Google Fonts: Inter and Outfit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Background Decorators -->
+    <div class="bg-shape shape-1"></div>
+    <div class="bg-shape shape-2"></div>
+    <div class="bg-shape shape-3"></div>
+
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="ph-fill ph-brain"></i>
+                    <h1>Summary Track</h1>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <a href="#" class="nav-item active" id="nav-summarizer">
+                    <i class="ph ph-magic-wand"></i>
+                    <span>Summarizer</span>
+                </a>
+                <a href="#" class="nav-item" id="nav-history">
+                    <i class="ph ph-clock-counter-clockwise"></i>
+                    <span>History</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="model-status" id="model-status">
+                    <span class="status-indicator loading"></span>
+                    <span class="status-text">Loading Engine...</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Summarizer View -->
+            <section id="view-summarizer" class="view-section active">
+                <header class="view-header">
+                    <h2>AI Text Summarization</h2>
+                    <p>Paste your lengthy text below and let the neural network distill it.</p>
+                </header>
+
+                <div class="glass-panel editor-panel">
+                    <div class="editor-toolbar">
+                        <div class="toolbar-left">
+                            <span class="word-count" id="input-word-count">0 words</span>
+                            <div class="length-control">
+                                <label for="summary-length">Length:</label>
+                                <select id="summary-length" class="glass-select">
+                                    <option value="short">Short</option>
+                                    <option value="medium" selected>Medium</option>
+                                    <option value="long">Long</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="toolbar-right">
+                            <input type="file" id="file-upload" accept=".txt,.md" hidden>
+                            <button class="icon-btn" id="upload-btn" title="Upload File (.txt, .md)">
+                                <i class="ph ph-upload-simple"></i>
+                            </button>
+                            <button class="icon-btn" id="clear-input-btn" title="Clear Text">
+                                <i class="ph ph-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <textarea id="input-text" placeholder="Paste your article, document, or text here..."></textarea>
+                    
+                    <div class="action-bar">
+                        <button class="primary-btn" id="summarize-btn">
+                            <span class="btn-text">Generate Summary</span>
+                            <i class="ph ph-sparkle"></i>
+                            <div class="spinner"></div>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Result Area -->
+                <div class="result-area hidden" id="result-area">
+                    <div class="glass-panel result-panel">
+                        <div class="result-header">
+                            <div class="result-title">
+                                <i class="ph ph-check-circle"></i>
+                                <h3>Generated Summary</h3>
+                            </div>
+                            <div class="result-actions">
+                                <button class="icon-btn" id="export-summary-btn" title="Export as TXT">
+                                    <i class="ph ph-download-simple"></i>
+                                </button>
+                                <button class="icon-btn" id="copy-summary-btn" title="Copy to clipboard">
+                                    <i class="ph ph-copy"></i>
+                                </button>
+                                <button class="icon-btn" id="save-summary-btn" title="Save to History">
+                                    <i class="ph ph-bookmark-simple"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="result-content" id="output-text">
+                            <!-- Output goes here -->
+                        </div>
+                        <div class="stats-bar" id="summary-stats">
+                            <!-- Stats go here -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- History View -->
+            <section id="view-history" class="view-section">
+                <header class="view-header">
+                    <h2>Summarization Tracking</h2>
+                    <p>Review and manage your past text summaries.</p>
+                </header>
+
+                <div class="history-controls">
+                    <div class="search-box">
+                        <i class="ph ph-magnifying-glass"></i>
+                        <input type="text" id="history-search" placeholder="Search past summaries...">
+                    </div>
+                    <button class="danger-btn" id="clear-history-btn">Clear All</button>
+                </div>
+
+                <div class="history-list" id="history-list">
+                    <!-- History items will be injected here -->
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Pure JS NLP Extractive Summarizer -->
+    <script>
+// State
+let isSummarizing = false;
+
+// DOM Elements
+const elements = {
+    // Nav
+    navSummarizer: document.getElementById('nav-summarizer'),
+    navHistory: document.getElementById('nav-history'),
+    viewSummarizer: document.getElementById('view-summarizer'),
+    viewHistory: document.getElementById('view-history'),
+    
+    // Status
+    statusIndicator: document.querySelector('.status-indicator'),
+    statusText: document.querySelector('.status-text'),
+    
+    // Editor
+    inputText: document.getElementById('input-text'),
+    wordCount: document.getElementById('input-word-count'),
+    clearBtn: document.getElementById('clear-input-btn'),
+    summarizeBtn: document.getElementById('summarize-btn'),
+    lengthSelect: document.getElementById('summary-length'),
+    fileUpload: document.getElementById('file-upload'),
+    uploadBtn: document.getElementById('upload-btn'),
+    
+    // Result
+    resultArea: document.getElementById('result-area'),
+    outputText: document.getElementById('output-text'),
+    copyBtn: document.getElementById('copy-summary-btn'),
+    saveBtn: document.getElementById('save-summary-btn'),
+    exportBtn: document.getElementById('export-summary-btn'),
+    summaryStats: document.getElementById('summary-stats'),
+    
+    // History
+    historyList: document.getElementById('history-list'),
+    clearHistoryBtn: document.getElementById('clear-history-btn'),
+    historySearch: document.getElementById('history-search')
+};
+
+// --- PURE NLP EXTRACTIVE SUMMARIZATION ENGINE ---
+const STOP_WORDS = new Set(["i","me","my","myself","we","our","ours","ourselves","you","your","yours","yourself","yourselves","he","him","his","himself","she","her","hers","herself","it","its","itself","they","them","their","theirs","themselves","what","which","who","whom","this","that","these","those","am","is","are","was","were","be","been","being","have","has","had","having","do","does","did","doing","a","an","the","and","but","if","or","because","as","until","while","of","at","by","for","with","about","against","between","into","through","during","before","after","above","below","to","from","up","down","in","out","on","off","over","under","again","further","then","once","here","there","when","where","why","how","all","any","both","each","few","more","most","other","some","such","no","nor","not","only","own","same","so","than","too","very","s","t","can","will","just","don","should","now"]);
+
+function generateExtractiveSummary(text, ratio) {
+    // 1. Split into sentences (basic heuristic)
+    const sentences = text.match(/[^.!?]+[.!?]+/g) || [text];
+    if (sentences.length <= 2) return text; // Too short to summarize
+    
+    // 2. Calculate word frequencies (ignoring stop words)
+    const wordFreq = {};
+    const words = text.toLowerCase().match(/\b[a-z]+\b/g) || [];
+    let maxFreq = 0;
+    
+    words.forEach(word => {
+        if (!STOP_WORDS.has(word)) {
+            wordFreq[word] = (wordFreq[word] || 0) + 1;
+            if (wordFreq[word] > maxFreq) maxFreq = wordFreq[word];
+        }
+    });
+    
+    // Normalize frequencies
+    for (let word in wordFreq) {
+        wordFreq[word] = wordFreq[word] / maxFreq;
+    }
+    
+    // 3. Score sentences
+    const sentenceScores = sentences.map((sentence, index) => {
+        const wordsInSentence = sentence.toLowerCase().match(/\b[a-z]+\b/g) || [];
+        let score = 0;
+        wordsInSentence.forEach(word => {
+            if (wordFreq[word]) score += wordFreq[word];
+        });
+        
+        // Normalize by sentence length to prevent bias towards very long sentences
+        if (wordsInSentence.length > 0) {
+            score = score / Math.sqrt(wordsInSentence.length);
+        }
+        
+        return { index, sentence, score };
+    });
+    
+    // 4. Select top sentences based on ratio
+    sentenceScores.sort((a, b) => b.score - a.score);
+    const targetCount = Math.max(1, Math.ceil(sentences.length * ratio));
+    const topSentences = sentenceScores.slice(0, targetCount);
+    
+    // 5. Restore original order
+    topSentences.sort((a, b) => a.index - b.index);
+    
+    return topSentences.map(s => s.sentence.trim()).join(' ');
+}
+// ------------------------------------------------
+
+// Initialize Application
+function init() {
+    setupEventListeners();
+    loadHistory();
+    
+    // App is instantly ready!
+    elements.statusIndicator.classList.remove('loading');
+    elements.statusIndicator.classList.add('ready');
+    elements.statusText.textContent = 'NLP Engine Ready';
+    
+    checkInputValid();
+}
+
+// Event Listeners
+function setupEventListeners() {
+    // Navigation
+    elements.navSummarizer.addEventListener('click', (e) => {
+        e.preventDefault();
+        switchView('summarizer');
+    });
+    
+    elements.navHistory.addEventListener('click', (e) => {
+        e.preventDefault();
+        switchView('history');
+        loadHistory();
+    });
+    
+    // Editor
+    elements.inputText.addEventListener('input', () => {
+        updateWordCount();
+        checkInputValid();
+    });
+    
+    elements.clearBtn.addEventListener('click', () => {
+        elements.inputText.value = '';
+        updateWordCount();
+        checkInputValid();
+        elements.resultArea.classList.add('hidden');
+    });
+    
+    elements.summarizeBtn.addEventListener('click', generateSummary);
+    
+    // File Upload
+    elements.uploadBtn.addEventListener('click', () => {
+        elements.fileUpload.click();
+    });
+    
+    elements.fileUpload.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        
+        const reader = new FileReader();
+        reader.onload = (event) => {
+            elements.inputText.value = event.target.result;
+            updateWordCount();
+            checkInputValid();
+        };
+        reader.readAsText(file);
+    });
+    
+    // Results
+    elements.copyBtn.addEventListener('click', async () => {
+        const text = elements.outputText.textContent;
+        if (text) {
+            try {
+                await navigator.clipboard.writeText(text);
+                const icon = elements.copyBtn.querySelector('i');
+                icon.className = 'ph ph-check';
+                setTimeout(() => icon.className = 'ph ph-copy', 2000);
+            } catch(err) {
+                // Fallback for older browsers
+                const textArea = document.createElement("textarea");
+                textArea.value = text;
+                document.body.appendChild(textArea);
+                textArea.select();
+                document.execCommand("copy");
+                textArea.remove();
+                
+                const icon = elements.copyBtn.querySelector('i');
+                icon.className = 'ph ph-check';
+                setTimeout(() => icon.className = 'ph ph-copy', 2000);
+            }
+        }
+    });
+    
+    elements.exportBtn.addEventListener('click', () => {
+        const text = elements.outputText.textContent;
+        if (text) {
+            const blob = new Blob([text], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `summary-${new Date().toISOString().slice(0,10)}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+    });
+    
+    elements.saveBtn.addEventListener('click', () => {
+        const icon = elements.saveBtn.querySelector('i');
+        icon.className = 'ph-fill ph-bookmark-simple';
+        setTimeout(() => icon.className = 'ph ph-bookmark-simple', 2000);
+    });
+    
+    // History
+    elements.clearHistoryBtn.addEventListener('click', clearHistory);
+    elements.historySearch.addEventListener('input', (e) => loadHistory(e.target.value));
+}
+
+// View Management
+function switchView(view) {
+    if (view === 'summarizer') {
+        elements.navSummarizer.classList.add('active');
+        elements.navHistory.classList.remove('active');
+        elements.viewSummarizer.classList.add('active');
+        elements.viewHistory.classList.remove('active');
+    } else {
+        elements.navHistory.classList.add('active');
+        elements.navSummarizer.classList.remove('active');
+        elements.viewHistory.classList.add('active');
+        elements.viewSummarizer.classList.remove('active');
+    }
+}
+
+// Editor Logic
+function updateWordCount() {
+    const text = elements.inputText.value.trim();
+    const count = text ? text.split(/\s+/).length : 0;
+    elements.wordCount.textContent = `${count} words`;
+}
+
+function checkInputValid() {
+    const text = elements.inputText.value.trim();
+    const count = text ? text.split(/\s+/).length : 0;
+    
+    if (count > 0 && count < 10) {
+        elements.wordCount.style.color = 'var(--danger)';
+    } else {
+        elements.wordCount.style.color = '';
+    }
+}
+
+// Summary Generation
+function generateSummary() {
+    const text = elements.inputText.value.trim();
+    const wordCount = text ? text.split(/\s+/).length : 0;
+    
+    if (wordCount < 10) {
+        alert("Your text is too short! Please paste at least 10 words to generate a meaningful summary.");
+        return;
+    }
+    
+    if (isSummarizing) return;
+    
+    isSummarizing = true;
+    checkInputValid();
+    
+    // Update UI for loading
+    elements.summarizeBtn.classList.add('loading');
+    elements.resultArea.classList.add('hidden');
+    
+    // Use a small timeout to allow UI to update (spinner to show)
+    setTimeout(() => {
+        try {
+            const lengthOption = elements.lengthSelect.value;
+            let ratio = 0.4; // medium (40% of sentences)
+            if (lengthOption === 'short') ratio = 0.2; // 20%
+            if (lengthOption === 'long') ratio = 0.6;  // 60%
+            
+            // Run Pure JS NLP Extractive Summarizer
+            const summaryText = generateExtractiveSummary(text, ratio);
+            
+            displaySummary(text, summaryText);
+            
+        } catch (error) {
+            console.error('Summarization Error:', error);
+            alert(`An error occurred: ${error.message}`);
+        } finally {
+            isSummarizing = false;
+            elements.summarizeBtn.classList.remove('loading');
+            checkInputValid();
+        }
+    }, 500);
+}
+
+function displaySummary(original, summary) {
+    elements.outputText.textContent = summary;
+    
+    // Calculate stats
+    const origLength = original.split(/\s+/).length;
+    const sumLength = summary.split(/\s+/).length;
+    const reduction = origLength > 0 ? Math.round((1 - (sumLength / origLength)) * 100) : 0;
+    
+    elements.summaryStats.innerHTML = `
+        <div class="stat-item">
+            <i class="ph ph-text-align-left"></i>
+            <span>Original: <span class="stat-value">${origLength} words</span></span>
+        </div>
+        <div class="stat-item">
+            <i class="ph ph-text-align-justify"></i>
+            <span>Summary: <span class="stat-value">${sumLength} words</span></span>
+        </div>
+        <div class="stat-item">
+            <i class="ph ph-trend-down"></i>
+            <span>Reduction: <span class="stat-value">${reduction}%</span></span>
+        </div>
+    `;
+    
+    elements.resultArea.classList.remove('hidden');
+    
+    // Auto-save to history
+    saveToHistory(original, summary, reduction);
+}
+
+// History Tracking
+function getHistory() {
+    const data = localStorage.getItem('summatrack_history');
+    return data ? JSON.parse(data) : [];
+}
+
+function saveToHistory(original, summary, reduction) {
+    const history = getHistory();
+    const newEntry = {
+        id: Date.now().toString(),
+        date: new Date().toISOString(),
+        original: original,
+        summary: summary,
+        reduction: reduction
+    };
+    
+    // Add to beginning
+    history.unshift(newEntry);
+    localStorage.setItem('summatrack_history', JSON.stringify(history));
+}
+
+function clearHistory() {
+    if(confirm('Are you sure you want to delete all history?')) {
+        localStorage.removeItem('summatrack_history');
+        loadHistory();
+    }
+}
+
+function loadHistory(searchQuery = '') {
+    const history = getHistory();
+    const container = elements.historyList;
+    container.innerHTML = '';
+    
+    const filtered = history.filter(item => {
+        if (!searchQuery) return true;
+        const q = searchQuery.toLowerCase();
+        return item.summary.toLowerCase().includes(q) || item.original.toLowerCase().includes(q);
+    });
+    
+    if (filtered.length === 0) {
+        container.innerHTML = `
+            <div class="empty-state">
+                <i class="ph ph-ghost"></i>
+                <h3>No History Found</h3>
+                <p>${searchQuery ? 'No summaries match your search.' : 'You haven\'t summarized anything yet.'}</p>
+            </div>
+        `;
+        return;
+    }
+    
+    filtered.forEach(item => {
+        const date = new Date(item.date).toLocaleDateString(undefined, {
+            year: 'numeric', month: 'short', day: 'numeric',
+            hour: '2-digit', minute:'2-digit'
+        });
+        
+        const card = document.createElement('div');
+        card.className = 'history-card';
+        card.innerHTML = `
+            <div class="hc-header">
+                <div class="hc-date">
+                    <i class="ph ph-calendar-blank"></i>
+                    ${date}
+                </div>
+                <button class="icon-btn delete-btn" data-id="${item.id}" title="Delete">
+                    <i class="ph ph-trash"></i>
+                </button>
+            </div>
+            <div class="hc-content">
+                <div class="hc-summary">${item.summary}</div>
+                <div class="hc-original">"${item.original}"</div>
+            </div>
+            <div class="hc-footer">
+                <div class="hc-stats">-${item.reduction}% Length</div>
+                <button class="icon-btn load-btn" data-id="${item.id}" title="Open in Editor">
+                    <i class="ph ph-arrow-square-out"></i>
+                </button>
+            </div>
+        `;
+        container.appendChild(card);
+    });
+    
+    // Add Event Listeners to generated buttons
+    document.querySelectorAll('.delete-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            const id = e.currentTarget.getAttribute('data-id');
+            deleteHistoryItem(id);
+        });
+    });
+    
+    document.querySelectorAll('.load-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            const id = e.currentTarget.getAttribute('data-id');
+            loadToEditor(id);
+        });
+    });
+}
+
+function deleteHistoryItem(id) {
+    let history = getHistory();
+    history = history.filter(item => item.id !== id);
+    localStorage.setItem('summatrack_history', JSON.stringify(history));
+    loadHistory(elements.historySearch.value);
+}
+
+function loadToEditor(id) {
+    const history = getHistory();
+    const item = history.find(i => i.id === id);
+    
+    if (item) {
+        switchView('summarizer');
+        elements.inputText.value = item.original;
+        updateWordCount();
+        displaySummary(item.original, item.summary);
+    }
+}
+
+// Start
+init();
+    </script>
+</body>
+</html>
